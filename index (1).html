@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阴暗爬行求带飞群内赛</title>
+<style>
+  :root{
+    --white:#ffffff;
+    --ink:#3a1f33;
+    --muted:#a3798f;
+    --line:#ffc9e0;
+    --card-tint:#fff5fa;
+
+    --role-lead-bg:#243a5e;
+    --role-lead-fg:#7fb4ff;
+    --role-sup-bg:#4a3624;
+    --role-sup-fg:#ffbf7a;
+    --role-fill-bg:#204536;
+    --role-fill-fg:#7ce0a8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, #ffd9ec 0%, transparent 45%),
+      radial-gradient(circle at 95% 10%, #ffe3f1 0%, transparent 40%),
+      linear-gradient(180deg, #ffe6f2, #ffdcec 50%, #ffe6f2 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:60px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  .deco-blob{
+    position:fixed; pointer-events:none; z-index:0; border-radius:50%;
+    filter:blur(46px); opacity:.30;
+  }
+  .deco-star{ position:fixed; pointer-events:none; z-index:0; opacity:.5;}
+
+  .topbar{
+    display:flex; align-items:center; gap:16px;
+    padding:32px 20px 22px;
+    max-width:640px; margin:0 auto;
+    position:relative; z-index:1;
+  }
+  .mark{
+    width:56px; height:56px; border-radius:18px; flex-shrink:0;
+    background:linear-gradient(135deg,#f472b6,#a855f7);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px;
+    box-shadow:0 10px 26px rgba(244,114,182,0.4);
+  }
+  .titles h1{ font-size:22px; font-weight:900; letter-spacing:.5px; color:var(--ink);}
+  .titles .bar{ width:34px; height:4px; border-radius:4px; background:linear-gradient(90deg,#f472b6,#a855f7); margin:6px 0 5px;}
+  .titles p{ font-size:12.5px; color:var(--muted); letter-spacing:.4px;}
+
+  .wrap{ max-width:640px; margin:0 auto; padding:0 16px; position:relative; z-index:1;}
+
+  .panel{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:22px;
+    margin-bottom:18px;
+    box-shadow:0 10px 28px rgba(244,114,182,0.10);
+  }
+  .panel h2{
+    font-size:14px; font-weight:800; color:var(--ink);
+    display:flex; align-items:center; gap:8px; margin-bottom:15px;
+    letter-spacing:.3px;
+  }
+  .panel h2 .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:linear-gradient(135deg,#f472b6,#a855f7);
+    box-shadow:0 0 10px rgba(244,114,182,0.5);
+  }
+
+  .form-row{ display:flex; gap:10px; margin-bottom:12px;}
+  input[type=text]{
+    flex:1; background:var(--card-tint); border:1px solid var(--line);
+    border-radius:12px; padding:12px 14px; color:var(--ink); font-size:14px; outline:none;
+  }
+  input[type=text]::placeholder{ color:#d69ab8;}
+  input[type=text]:focus{ border-color:#f472b6;}
+
+  .role-pick{ display:flex; gap:8px; margin-bottom:14px;}
+  .role-btn{
+    flex:1; padding:11px 6px; border-radius:12px; border:1px solid var(--line);
+    background:var(--card-tint); color:var(--muted); font-size:13px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    transition:all .15s ease; font-weight:600;
+  }
+  .role-btn.active[data-role="领跑"]{ background:var(--role-lead-bg); color:var(--role-lead-fg); border-color:var(--role-lead-bg);}
+  .role-btn.active[data-role="辅助"]{ background:var(--role-sup-bg); color:var(--role-sup-fg); border-color:var(--role-sup-bg);}
+  .role-btn.active[data-role="补位"]{ background:var(--role-fill-bg); color:var(--role-fill-fg); border-color:var(--role-fill-bg);}
+
+  .btn-primary{
+    width:100%; padding:14px; border:none; border-radius:13px; cursor:pointer;
+    background:linear-gradient(135deg,#f472b6,#a855f7);
+    color:#ffffff; font-weight:800; font-size:14.5px; letter-spacing:.3px;
+    box-shadow:0 10px 26px rgba(244,114,182,0.4);
+  }
+  .btn-primary:active{ transform:scale(0.98);}
+  .btn-primary:disabled{ opacity:.35; cursor:not-allowed; box-shadow:none;}
+  .btn-primary.dark{ background:linear-gradient(135deg,#3a1f33,#5c2a4d); box-shadow:0 10px 26px rgba(58,31,51,0.25);}
+
+  .btn-line{
+    width:100%; padding:12px; border-radius:12px; margin-top:10px; cursor:pointer;
+    background:#ffffff; border:1px solid var(--line);
+    color:var(--muted); font-size:12.5px; font-weight:700;
+  }
+
+  .pool-empty{ color:var(--muted); font-size:13px; text-align:center; padding:16px 0;}
+  .pool-list{ display:flex; flex-wrap:wrap; gap:8px;}
+  .pool-chip{
+    display:flex; align-items:center; gap:6px;
+    background:var(--card-tint); border:1px solid var(--line);
+    border-radius:20px; padding:7px 10px 7px 13px; font-size:13px; font-weight:600;
+  }
+  .pool-chip .rm{
+    width:17px; height:17px; border-radius:50%; background:#ffffff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:10px; color:#f472b6;
+    border:1px solid var(--line);
+  }
+
+  .round-heading{
+    font-size:13px; color:var(--ink); margin:24px 0 12px; padding-left:2px;
+    display:flex; align-items:center; gap:7px; font-weight:800; letter-spacing:.3px;
+  }
+  .round-heading .dot{ width:8px; height:8px; border-radius:50%; background:linear-gradient(135deg,#f472b6,#a855f7);}
+
+  .match{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:18px 15px 15px;
+    margin-bottom:14px;
+    box-shadow:0 8px 22px rgba(244,114,182,0.10);
+    position:relative;
+  }
+  .versus-row{ display:flex; align-items:stretch; gap:10px; position:relative;}
+  .team{
+    flex:1; background:var(--card-tint); border:1px solid var(--line);
+    border-radius:15px; padding:14px 12px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .grp-badge{
+    align-self:flex-start; font-size:12px; font-weight:800;
+    padding:4px 12px; border-radius:20px; margin-bottom:2px;
+  }
+  .member-row{ display:flex; align-items:center; justify-content:space-between; gap:6px;}
+  .member-row .name{ font-size:14px; font-weight:700; }
+  .team.right .member-row{ flex-direction:row-reverse; }
+  .team.right .grp-badge{ align-self:flex-end;}
+
+  .role-tag{
+    display:flex; align-items:center; gap:4px; font-size:11px; font-weight:700;
+    padding:4px 8px; border-radius:8px; white-space:nowrap;
+  }
+  .role-tag.领跑{ background:var(--role-lead-bg); color:var(--role-lead-fg);}
+  .role-tag.辅助{ background:var(--role-sup-bg); color:var(--role-sup-fg);}
+  .role-tag.补位{ background:var(--role-fill-bg); color:var(--role-fill-fg);}
+
+  .vs-orb{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:42px; height:42px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f0abfc, #c026d3);
+    box-shadow:0 0 0 4px #ffffff, 0 8px 20px rgba(192,38,211,0.5);
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:900; color:#ffffff; z-index:2;
+  }
+  .match-time{
+    display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px;
+    margin-top:14px; padding-top:12px; border-top:1px dashed var(--line);
+  }
+
+  .bye-note{
+    text-align:center; color:var(--muted); font-size:12.5px;
+    background:var(--card-tint); border:1px dashed var(--line);
+    border-radius:14px; padding:12px; margin-bottom:14px;
+  }
+
+  .empty-state{ text-align:center; color:var(--muted); font-size:13px; padding:30px 10px;}
+
+  /* custom modal (replaces native prompt/confirm/alert, which are blocked in sandboxed previews) */
+  .modal-mask{
+    position:fixed; inset:0; background:rgba(58,31,51,0.45);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50; padding:20px;
+  }
+  .modal-box{
+    background:var(--white); border-radius:20px; padding:22px;
+    width:100%; max-width:320px;
+    box-shadow:0 20px 50px rgba(58,31,51,0.3);
+  }
+  .modal-box p{ font-size:14px; color:var(--ink); margin-bottom:14px; font-weight:700; line-height:1.5;}
+  .modal-box input[type=password]{
+    width:100%; background:var(--card-tint); border:1px solid var(--line);
+    border-radius:12px; padding:12px 14px; color:var(--ink); font-size:14px; outline:none;
+    margin-bottom:16px;
+  }
+  .modal-box input[type=password]:focus{ border-color:#f472b6;}
+  .modal-btns{ display:flex; gap:10px;}
+  .modal-btns button{
+    flex:1; padding:11px; border-radius:12px; border:none; cursor:pointer;
+    font-size:13.5px; font-weight:800;
+  }
+  .modal-btn-cancel{ background:var(--card-tint); color:var(--muted); border:1px solid var(--line) !important;}
+  .modal-btn-ok{ background:linear-gradient(135deg,#f472b6,#a855f7); color:#fff;}
+</style>
+</head>
+<body>
+
+<script>
+if (!window.storage) {
+  window.storage = {
+    get: async (k) => ({ value: localStorage.getItem(k) }),
+    set: async (k,v) => localStorage.setItem(k,v)
+  };
+}
+</script>
+
+
+<div class="deco-blob" style="width:220px; height:220px; top:-60px; left:-60px; background:#f472b6;"></div>
+<div class="deco-blob" style="width:180px; height:180px; top:30%; right:-70px; background:#a855f7;"></div>
+<div class="deco-blob" style="width:160px; height:160px; bottom:0; left:-50px; background:#38bdf8;"></div>
+<span class="deco-star" style="top:10%; left:88%; font-size:14px;">✦</span>
+<span class="deco-star" style="top:42%; left:4%; font-size:11px;">✦</span>
+<span class="deco-star" style="top:72%; left:90%; font-size:12px;">✦</span>
+
+<div class="topbar">
+  <div class="mark">🏆</div>
+  <div class="titles">
+    <h1>阴暗爬行求带飞群内赛</h1>
+    <div class="bar"></div>
+    <p>3v3 队内赛 · 随机分组</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- registration : no password needed -->
+  <div class="panel">
+    <h2><span class="dot"></span>报名参赛</h2>
+    <div class="form-row">
+      <input type="text" id="nameInput" placeholder="输入名字 / 昵称" maxlength="12">
+    </div>
+    <div class="role-pick" id="rolePick">
+      <div class="role-btn" data-role="领跑">🏁 领跑</div>
+      <div class="role-btn" data-role="辅助">☁️ 辅助</div>
+      <div class="role-btn" data-role="补位">🛡️ 补位</div>
+    </div>
+    <button class="btn-primary" id="joinBtn">报名加入</button>
+  </div>
+
+  <!-- roster (persistent, admin manages) -->
+  <div class="panel">
+    <h2><span class="dot"></span>已报名名单 <span id="poolCountInline" style="color:var(--muted); font-weight:500;"></span></h2>
+    <div id="poolList"></div>
+    <button class="btn-line" id="resetRosterBtn">清空报名名单（管理员）</button>
+  </div>
+
+  <!-- draw / rounds control -->
+  <div class="panel">
+    <h2><span class="dot"></span>分组对阵</h2>
+    <button class="btn-primary dark" id="drawBtn">开始新一轮随机分组（管理员）</button>
+    <button class="btn-line" id="clearRoundsBtn">清空分组记录（管理员）</button>
+  </div>
+
+  <!-- rounds / matches -->
+  <div id="roundsArea"></div>
+
+</div>
+
+<!-- custom modal container (used instead of native prompt/confirm/alert) -->
+<div id="modalRoot"></div>
+
+<script>
+// ---- admin password (not required for joining) ----
+// NOTE: native window.prompt()/confirm()/alert() are blocked in sandboxed
+// artifact previews, so all dialogs below are custom-built instead.
+const ADMIN_PASSWORD = "ranran";
+const modalRoot = document.getElementById('modalRoot');
+
+function showModal(html){
+  modalRoot.innerHTML = `<div class="modal-mask" id="__modalMask"><div class="modal-box">${html}</div></div>`;
+  return document.getElementById('__modalMask');
+}
+function closeModal(){ modalRoot.innerHTML = ''; }
+
+function customAlert(message){
+  return new Promise(resolve=>{
+    const mask = showModal(`
+      <p>${message}</p>
+      <div class="modal-btns"><button class="modal-btn-ok" id="__alertOk">好的</button></div>
+    `);
+    document.getElementById('__alertOk').addEventListener('click', ()=>{ closeModal(); resolve(); });
+  });
+}
+
+function customConfirm(message){
+  return new Promise(resolve=>{
+    const mask = showModal(`
+      <p>${message}</p>
+      <div class="modal-btns">
+        <button class="modal-btn-cancel" id="__confirmCancel">取消</button>
+        <button class="modal-btn-ok" id="__confirmOk">确定</button>
+      </div>
+    `);
+    document.getElementById('__confirmCancel').addEventListener('click', ()=>{ closeModal(); resolve(false); });
+    document.getElementById('__confirmOk').addEventListener('click', ()=>{ closeModal(); resolve(true); });
+  });
+}
+
+function customPrompt(message){
+  return new Promise(resolve=>{
+    const mask = showModal(`
+      <p>${message}</p>
+      <input type="password" id="__promptInput" placeholder="管理员密码" autocomplete="off">
+      <div class="modal-btns">
+        <button class="modal-btn-cancel" id="__promptCancel">取消</button>
+        <button class="modal-btn-ok" id="__promptOk">确定</button>
+      </div>
+    `);
+    const input = document.getElementById('__promptInput');
+    input.focus();
+    const submit = ()=>{ const v = input.value; closeModal(); resolve(v); };
+    document.getElementById('__promptCancel').addEventListener('click', ()=>{ closeModal(); resolve(null); });
+    document.getElementById('__promptOk').addEventListener('click', submit);
+    input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  });
+}
+
+async function checkAdmin(actionLabel){
+  const pwd = await customPrompt('请输入管理员密码以' + actionLabel + '：');
+  if(pwd === null) return false;
+  if(pwd !== ADMIN_PASSWORD){ await customAlert('密码错误。'); return false; }
+  return true;
+}
+
+const ROLE_ICON = { "领跑":"🏁", "辅助":"☁️", "补位":"🛡️" };
+const BADGE_STYLES = [
+  { bg:"#a855f7", text:"#ffffff" },
+  { bg:"#ec4899", text:"#ffffff" },
+  { bg:"#22d3ee", text:"#0b3a42" },
+  { bg:"#22c55e", text:"#052e1b" },
+  { bg:"#f97316", text:"#ffffff" },
+  { bg:"#eab308", text:"#3a2a00" },
+  { bg:"#3b82f6", text:"#ffffff" },
+  { bg:"#ef4444", text:"#ffffff" }
+];
+
+let selectedRole = "领跑";
+let roster = [];
+let rounds = [];
+
+const rolePick = document.getElementById('rolePick');
+[...rolePick.children].forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    selectedRole = btn.dataset.role;
+    [...rolePick.children].forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+rolePick.children[0].classList.add('active');
+
+async function loadState(){
+  try{
+    const r = await window.storage.get('roster', true);
+    roster = r ? JSON.parse(r.value) : [];
+  }catch(e){ roster = []; }
+  try{
+    const m = await window.storage.get('rounds', true);
+    rounds = m ? JSON.parse(m.value) : [];
+  }catch(e){ rounds = []; }
+  render();
+}
+
+async function saveAll(){
+  try{ await window.storage.set('roster', JSON.stringify(roster), true); }catch(e){}
+  try{ await window.storage.set('rounds', JSON.stringify(rounds), true); }catch(e){}
+}
+
+// ---- join: open to everyone, no password ----
+document.getElementById('joinBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('nameInput');
+  const name = input.value.trim();
+  if(!name){ input.focus(); return; }
+  roster.push({ id: Date.now()+"_"+Math.random().toString(36).slice(2,7), name, role: selectedRole });
+  input.value = "";
+  await saveAll();
+  render();
+});
+
+document.getElementById('nameInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') document.getElementById('joinBtn').click();
+});
+
+document.getElementById('resetRosterBtn').addEventListener('click', async ()=>{
+  if(!(await checkAdmin('清空报名名单'))) return;
+  if(!(await customConfirm('确定要清空报名名单吗？'))) return;
+  roster = [];
+  await saveAll();
+  render();
+});
+
+document.getElementById('clearRoundsBtn').addEventListener('click', async ()=>{
+  if(!(await checkAdmin('清空分组记录'))) return;
+  if(!(await customConfirm('确定要清空分组对阵记录吗？'))) return;
+  rounds = [];
+  await saveAll();
+  render();
+});
+
+window.removeFromRoster = async function(id){
+  if(!(await checkAdmin('移除该名单'))) return;
+  roster = roster.filter(p=>p.id !== id);
+  await saveAll();
+  render();
+};
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function buildGroups(people){
+  const n = people.length;
+  const groupCount = Math.floor(n/3);
+  const groups = Array.from({length:groupCount}, ()=>[]);
+
+  let leads = shuffle(people.filter(p=>p.role === "领跑"));
+  let others = shuffle(people.filter(p=>p.role !== "领跑"));
+
+  for(let i=0;i<groupCount && leads.length>0;i++){
+    groups[i].push(leads.shift());
+  }
+  let pool = shuffle([...leads, ...others]);
+  const leadUsed = groups.map(g => g.some(p=>p.role==="领跑"));
+
+  for(let gi=0; gi<groupCount; gi++){
+    while(groups[gi].length < 3){
+      let idx = pool.findIndex(p => !(leadUsed[gi] && p.role === "领跑"));
+      if(idx === -1){ idx = 0; }
+      const person = pool.splice(idx,1)[0];
+      if(!person) break;
+      if(person.role === "领跑") leadUsed[gi] = true;
+      groups[gi].push(person);
+    }
+  }
+  const leftover = pool;
+  return { groups, leftover };
+}
+
+document.getElementById('drawBtn').addEventListener('click', async ()=>{
+  if(roster.length < 3){ await customAlert('至少需要 3 人才能凑成一组～'); return; }
+  if(!(await checkAdmin('开始新一轮分组'))) return;
+
+  const { groups, leftover } = buildGroups(roster);
+  const shuffledGroups = shuffle(groups);
+
+  const roundMatches = [];
+  let i = 0;
+  let gnum = 1;
+  for(; i+2 <= shuffledGroups.length; i += 2){
+    roundMatches.push({
+      groupA: gnum++,
+      groupB: gnum++,
+      teamA: shuffledGroups[i],
+      teamB: shuffledGroups[i+1],
+      time: new Date().toISOString()
+    });
+  }
+  let byeGroup = null;
+  if(i < shuffledGroups.length){
+    byeGroup = shuffledGroups[i];
+  }
+
+  rounds.unshift({
+    roundNum: rounds.length + 1,
+    matches: roundMatches,
+    byeGroup,
+    leftoverCount: leftover.length
+  });
+
+  await saveAll();
+  render();
+});
+
+function fmtTime(iso){
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function roleTagHtml(role){
+  return `<span class="role-tag ${role}">${ROLE_ICON[role]} ${role}</span>`;
+}
+
+function badgeHtml(num){
+  const s = BADGE_STYLES[(num-1) % BADGE_STYLES.length];
+  return `background:${s.bg}; color:${s.text};`;
+}
+
+function render(){
+  const poolListEl = document.getElementById('poolList');
+  const poolCountInline = document.getElementById('poolCountInline');
+  poolCountInline.textContent = roster.length ? `(${roster.length} 人)` : '';
+  if(roster.length === 0){
+    poolListEl.innerHTML = `<div class="pool-empty">暂无人报名</div>`;
+  } else {
+    let html = '<div class="pool-list">';
+    roster.forEach(p=>{
+      html += `<div class="pool-chip">${ROLE_ICON[p.role]} ${p.name} <span class="rm" onclick="removeFromRoster('${p.id}')">✕</span></div>`;
+    });
+    html += '</div>';
+    poolListEl.innerHTML = html;
+  }
+  document.getElementById('drawBtn').disabled = roster.length < 3;
+
+  const area = document.getElementById('roundsArea');
+  if(rounds.length === 0){
+    area.innerHTML = `<div class="empty-state">还没有对阵记录</div>`;
+    return;
+  }
+  let html = '';
+  rounds.forEach(round=>{
+    html += `<div class="round-heading"><span class="dot"></span>第 ${round.roundNum} 轮对阵</div>`;
+    round.matches.forEach(m=>{
+      html += `
+      <div class="match">
+        <div class="versus-row">
+          <div class="team left">
+            <div class="grp-badge" style="${badgeHtml(m.groupA)}">${m.groupA}组</div>
+            ${m.teamA.map(mem=>`<div class="member-row"><span class="name">${mem.name}</span>${roleTagHtml(mem.role)}</div>`).join('')}
+          </div>
+          <div class="vs-orb">VS</div>
+          <div class="team right">
+            <div class="grp-badge" style="${badgeHtml(m.groupB)}">${m.groupB}组</div>
+            ${m.teamB.map(mem=>`<div class="member-row"><span class="name">${mem.name}</span>${roleTagHtml(mem.role)}</div>`).join('')}
+          </div>
+        </div>
+        <div class="match-time">🕐 ${fmtTime(m.time)}</div>
+      </div>`;
+    });
+    if(round.byeGroup){
+      html += `<div class="bye-note">轮空队伍：${round.byeGroup.map(m=>m.name).join('、')}</div>`;
+    }
+    if(round.leftoverCount > 0){
+      html += `<div class="bye-note">还有 ${round.leftoverCount} 人未凑满一组，未进入本轮</div>`;
+    }
+  });
+  area.innerHTML = html;
+}
+
+loadState();
+</script>
+</body>
+</html>
